@@ -225,14 +225,36 @@ registers `listen`, `simulate_data` and the other OpenRVDAS commands in
 the virtual environment, so the command names work here just as on a
 standard installation.
 
-Those five packages cover the core components. For the wider set —
-database writers, the Modbus reader — run `pip install -e .` *without*
-`--no-deps` to pull in the full dependency list; be warned that it
-includes `uwsgi` (needs a C compiler and OpenSSL headers) and
-`geopandas` (needs GDAL), either of which can fail to build on a
-Raspberry Pi or other machine without development tools. Some optional
-features install as extras, e.g. `pip install -e '.[geofence]'` for
-the `GeofenceTransform`.
+Those four packages cover the core components. For the rest of the
+core set — the InfluxDB writer, the Modbus TCP reader, the logger
+manager — run `pip install -e .` *without* `--no-deps`. Everything it
+pulls in is pure Python, so it needs no C compiler.
+
+Components that depend on heavier or more specialized packages install
+them as extras:
+
+| Extra | Installs | Needed by |
+|---|---|---|
+| `web` | `uwsgi` (needs a C compiler and OpenSSL headers) | The Django console. The standard installer adds it when you choose that console. |
+| `geofence` | `geopandas`, `shapely` | `GeofenceTransform` |
+| `google` | `google-api-python-client`, `google-auth-httplib2`, `google-auth-oauthlib` | `GoogleSheetsWriter` |
+| `mysql` | `mysqlclient` (on Linux, needs a C compiler and the MySQL client headers), `mysql-connector` | `DatabaseReader` and `DatabaseWriter` with MySQL |
+| `redis` | `redis` | `RedisReader`, `RedisWriter` |
+| `mqtt` | `paho-mqtt` | `MQTTReader`, `MQTTWriter` |
+| `dev` | `pytest`, `pdoc` | Running the tests and generating the API docs |
+
+To install one, activate the virtual environment and run, from the
+OpenRVDAS directory:
+
+```
+pip install -e '.[mqtt]'
+```
+
+Keep the `-e`, on a standard installation as on a minimal one. Both
+set OpenRVDAS up as an editable install, which runs the code in your
+clone. Without `-e`, pip replaces that with a copy in `site-packages`,
+and after your next `git pull`, `listen` and `validate_config` keep
+running the old code.
 
 There is no migration cost to starting minimal: if you outgrow it, run
 the standard installer from inside the clone and it will build the
